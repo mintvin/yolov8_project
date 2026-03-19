@@ -1,0 +1,17 @@
+names:
+- apple
+- banana
+- orange
+- tomato
+- carrot
+- cucumber
+- grape
+- watermelon
+- strawberry
+- pear
+- broccoli
+- pepper
+nc: 12
+path: /Users/minzhu/busi/entpay/test/yolov8_project/dataset
+train: images/train
+val: images/val
