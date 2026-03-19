@@ -41,7 +41,7 @@ TRAIN_CONFIG = {
     "val": True,
     "plots": True,
     "save": True,
-    "save_period": 10,
+    "save_period": -1,    # -1 表示只保存最后和最优权重
     "cache": False,       # CPU 环境关闭缓存节省内存
     "rect": False,
     "cos_lr": True,       # 余弦学习率调度
@@ -51,10 +51,7 @@ TRAIN_CONFIG = {
     "profile": False,
     "freeze": None,
     "multi_scale": False,
-    "overlap_mask": True,
-    "mask_ratio": 4,
     "dropout": 0.0,
-    "val_period": 1,
 }
 
 # ---- 检测推理配置 ----

@@ -337,13 +337,23 @@ def page_training():
     st.markdown("---")
 
     # 训练控制
-    col_btn1, col_btn2, _ = st.columns([1, 1, 3])
+    col_btn1, col_btn2, col_btn3, _ = st.columns([1, 1, 1, 2])
 
     with col_btn1:
         start_btn = st.button("🚀 开始训练", type="primary",
                                disabled=st.session_state.train_running)
     with col_btn2:
+        stop_btn = st.button("⏹ 停止训练", type="secondary",
+                              disabled=not st.session_state.train_running)
+    with col_btn3:
         refresh_btn = st.button("🔄 刷新状态")
+
+    # 停止训练
+    if stop_btn and st.session_state.train_running:
+        cb = st.session_state.train_callback
+        if cb is not None:
+            cb.request_stop()
+            st.warning("⏳ 已发送停止信号，等待当前 Epoch 结束后停止...")
 
     # 启动训练
     if start_btn and not st.session_state.train_running:
@@ -404,6 +414,8 @@ def page_training():
         if cb.finished:
             if cb.error:
                 st.error(f"❌ 训练失败：{cb.error}")
+            elif cb.stop_requested:
+                st.warning("⏹ 训练已被手动停止。如有保存权重，可前往「模型验证」查看效果。")
             else:
                 st.success("🎉 训练完成！请前往「模型验证」查看效果。")
                 # 显示训练曲线

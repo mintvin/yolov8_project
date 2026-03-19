@@ -4,13 +4,18 @@
 # ============================================================
 
 import os
+import ssl
 import cv2
 import numpy as np
 from pathlib import Path
+from typing import Tuple, List, Dict
 from PIL import Image
 from ultralytics import YOLO
 from config import DETECT_CONFIG, RUNS_DIR
 from utils import parse_yolo_results, draw_detections, count_detections, get_class_names
+
+# 修复 macOS 上 SSL 证书验证失败导致模型下载报错的问题
+ssl._create_default_https_context = ssl._create_unverified_context
 
 
 class Detector:
@@ -28,7 +33,7 @@ class Detector:
         self._loaded = False
         self._data_yaml = data_yaml
 
-    def load(self) -> tuple[bool, str]:
+    def load(self) -> Tuple[bool, str]:
         """加载模型，返回 (success, message)。"""
         if not os.path.exists(self.weights_path):
             return False, f"模型文件不存在：{self.weights_path}"
@@ -54,7 +59,7 @@ class Detector:
         image: np.ndarray,
         conf: float = None,
         iou: float = None,
-    ) -> tuple[np.ndarray, list, dict]:
+    ) -> Tuple[np.ndarray, list, dict]:
         """
         对单张图像进行检测。
         image: BGR 格式 numpy 数组
@@ -99,7 +104,7 @@ class Detector:
         pil_image: Image.Image,
         conf: float = None,
         iou: float = None,
-    ) -> tuple[np.ndarray, list, dict]:
+    ) -> Tuple[np.ndarray, list, dict]:
         """
         对 PIL Image 进行检测（Streamlit 上传图片格式）。
         返回 (annotated_image_rgb, detections, counts)

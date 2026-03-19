@@ -4,12 +4,17 @@
 # ============================================================
 
 import os
+import ssl
 import time
 import threading
 from pathlib import Path
+from typing import Tuple, List, Dict, Optional
 from ultralytics import YOLO
 from config import MODEL_NAME, RUNS_DIR, TRAIN_CONFIG
 from utils import check_dataset_structure, split_dataset, generate_data_yaml
+
+# 修复 macOS 上 SSL 证书验证失败导致模型下载报错的问题
+ssl._create_default_https_context = ssl._create_unverified_context
 
 
 class TrainingCallback:
@@ -23,6 +28,7 @@ class TrainingCallback:
         self._metrics = {}
         self._finished = False
         self._error = None
+        self._stop_requested = False  # 停止训练标志
 
     def add_log(self, msg: str):
         with self._lock:
@@ -38,6 +44,16 @@ class TrainingCallback:
         with self._lock:
             self._finished = True
             self._error = error
+
+    def request_stop(self):
+        """请求停止训练。"""
+        with self._lock:
+            self._stop_requested = True
+
+    @property
+    def stop_requested(self):
+        with self._lock:
+            return self._stop_requested
 
     @property
     def logs(self):
@@ -78,7 +94,7 @@ class TrainingCallback:
 
 
 def prepare_dataset(dataset_dir: str, class_names: list,
-                    train_ratio: float = 0.8) -> tuple[bool, str]:
+                    train_ratio: float = 0.8) -> Tuple[bool, str]:
     """
     准备数据集：检查结构，必要时划分 train/val，生成 data.yaml。
     返回 (success, message)。
@@ -113,7 +129,7 @@ def run_training(
     lr0: float = 0.01,
     patience: int = 20,
     callback: TrainingCallback = None,
-) -> tuple[bool, str, str]:
+) -> Tuple[bool, str, str]:
     """
     执行 YOLOv8n 模型训练。
     返回 (success, message, best_weights_path)。
@@ -173,6 +189,10 @@ def run_training(
                 callback.add_log(
                     f"[Epoch {epoch}/{epochs}]{loss_str} | mAP50={map50:.4f}"
                 )
+                # 检查停止信号
+                if callback.stop_requested:
+                    callback.add_log("[停止] 收到停止请求，正在中断训练...")
+                    trainer.stop = True  # 通知 YOLOv8 Trainer 停止
 
             model.add_callback("on_train_epoch_end", on_train_epoch_end)
 
